@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var MAX_SEC = 300; // 5 دقايق حد أقصى للتسجيل
+  var MAX_SEC = 900;          // 15 دقيقة حد أقصى للتسجيل
+  var PROC_RATE = 24000;      // معدل المعالجة: كلام واضح وحجم معقول
+  var LONG_RATE = 16000;      // للمقاطع الأطول من 6 دقايق (ذاكرة أقل)
+  var LONG_SEC = 360;
 
   var S = {
     audio: null,          // {data: Float32Array, sr, duration, name}
@@ -124,7 +127,7 @@
   function tick() {
     var sec = (Date.now() - S.recStart) / 1000;
     $('timer').textContent = fmt(sec);
-    if (sec >= MAX_SEC) { stopRecording(); }
+    if (sec >= MAX_SEC) { err('وصلت لأقصى مدة (15 دقيقة) فوقفت التسجيل.'); stopRecording(); }
   }
 
   function meter() {
@@ -164,32 +167,55 @@
   }
 
   /* ---------- decode ---------- */
+  function decodeWith(ctx, arr) {
+    return new Promise(function (res, rej) {
+      // callbacks work on older Safari too
+      var p = ctx.decodeAudioData(arr, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+  }
+
+  function toMono(buf) {
+    var ch = buf.numberOfChannels;
+    if (ch === 1) return buf.getChannelData(0);
+    var n = buf.length, mono = new Float32Array(n);
+    for (var c = 0; c < ch; c++) {
+      var d = buf.getChannelData(c);
+      for (var i = 0; i < n; i++) mono[i] += d[i] / ch;
+    }
+    return mono;
+  }
+
   function loadBlob(blob, name) {
     $('recBtn').disabled = true;
     $('recBtn').textContent = 'بقرا الصوت…';
-    var arrP = blob.arrayBuffer();
     var AC = window.AudioContext || window.webkitAudioContext;
-    var ctx = new AC();
-    arrP.then(function (arr) {
-      return new Promise(function (res, rej) {
-        // callbacks work on older Safari too
-        var p = ctx.decodeAudioData(arr.slice(0), res, rej);
-        if (p && p.then) p.then(res, rej);
+    blob.arrayBuffer().then(function (arr) {
+      var ctx = null;
+      try { ctx = new AC({ sampleRate: PROC_RATE }); } catch (e) { ctx = null; }
+      if (ctx && Math.abs(ctx.sampleRate - PROC_RATE) > 2) { try { ctx.close(); } catch (e2) {} ctx = null; }
+      if (!ctx) ctx = new AC();
+      return decodeWith(ctx, arr.slice(0)).then(function (buf) {
+        try { ctx.close(); } catch (e3) {}
+        return buf;
       });
     }).then(function (buf) {
-      try { ctx.close(); } catch (e) {}
-      var ch = buf.numberOfChannels, n = buf.length;
-      var mono = new Float32Array(n);
-      for (var c = 0; c < ch; c++) {
-        var d = buf.getChannelData(c);
-        for (var i = 0; i < n; i++) mono[i] += d[i] / ch;
+      if (buf.duration > LONG_SEC && buf.sampleRate > 17000) {
+        // مقاطع طويلة: نعيد الترميز على 16 كيلو عشان الذاكرة
+        var off = new OfflineAudioContext(1, Math.ceil(buf.duration * LONG_RATE), LONG_RATE);
+        var src = off.createBufferSource();
+        src.buffer = buf; src.connect(off.destination); src.start();
+        return off.startRendering();
       }
-      S.audio = { data: mono, sr: buf.sampleRate, duration: n / buf.sampleRate, name: name };
+      return buf;
+    }).then(function (buf) {
+      var mono = toMono(buf);
+      S.audio = { data: mono, sr: buf.sampleRate, duration: mono.length / buf.sampleRate, name: name };
       if (S.srcUrl) URL.revokeObjectURL(S.srcUrl);
       S.srcUrl = URL.createObjectURL(blob);
       $('player').src = S.srcUrl;
       $('inInfo').textContent = name;
-      $('inDur').textContent = fmtShort(S.audio.duration) + ' · ' + Math.round(buf.sampleRate / 1000) + ' كيلوهرتز';
+      $('inDur').textContent = fmtShort(S.audio.duration) + ' · ' + Math.round(S.audio.sr / 1000) + ' كيلوهرتز';
       $('editCard').classList.remove('hide');
       $('outCard').classList.add('hide');
       $('recBtn').disabled = false;
@@ -468,4 +494,16 @@
     $('installBtn').style.display = 'none';
   });
   window.addEventListener('appinstalled', function () { $('installBtn').style.display = 'none'; });
+
+  /* ---------- tabs ---------- */
+  var tabBtns = document.querySelectorAll('nav.tabs button');
+  Array.prototype.forEach.call(tabBtns, function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(tabBtns, function (x) { x.classList.toggle('on', x === b); });
+      var t = b.getAttribute('data-tab');
+      $('tabRec').classList.toggle('hide', t !== 'rec');
+      $('tabNotes').classList.toggle('hide', t !== 'notes');
+      window.scrollTo(0, 0);
+    });
+  });
 })();
