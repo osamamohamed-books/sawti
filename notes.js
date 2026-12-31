@@ -339,6 +339,19 @@
       if (S.listening) stopNote(false);
       else startNote();
     });
+    $('manualAdd').addEventListener('click', function () {
+      var el = $('manualNote');
+      var text = (el.value || '').replace(/\s+/g, ' ').trim();
+      if (!text) { showMsg($('noteErr'), 'اكتب حاجة الأول.'); return; }
+      hideMsg($('noteErr'));
+      var cat = guessCategory(text);
+      S.notes.push({ id: 'n' + Date.now() + Math.floor(Math.random() * 999), text: text, cat: cat, auto: true, ts: Date.now() });
+      persist();
+      el.value = '';
+      S.filter = 'all';
+      renderNotes();
+      showMsg($('noteOk'), 'اتحفظت في «' + catName(cat) + '».');
+    });
     $('exportJson').addEventListener('click', exportJson);
     $('exportTxt').addEventListener('click', exportTxt);
     if (!srSupported()) {

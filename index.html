@@ -78,7 +78,7 @@ footer{text-align:center;font-size:11.5px;color:#5c6b88;margin-top:18px;line-hei
 .live .interim{color:var(--dim)}
 .note{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .note textarea{width:100%;background:transparent;border:0;color:var(--txt);font-family:inherit;font-size:14.5px;
-  line-height:1.9;resize:vertical;min-height:52px;padding:0;outline:none}
+  line-height:1.9;resize:none;min-height:52px;padding:0;outline:none}
 .note .meta2{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin:6px 0 8px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .chips button{flex:0 0 auto;width:auto;padding:7px 11px;font-size:12px;border-radius:999px;background:#182339;color:var(--dim)}
@@ -86,6 +86,8 @@ footer{text-align:center;font-size:11.5px;color:#5c6b88;margin-top:18px;line-hei
 .note .acts{display:flex;gap:8px}
 .note .acts button{width:auto;flex:0 0 auto;padding:8px 12px;font-size:12.5px;border-radius:10px}
 .empty{text-align:center;color:var(--dim);font-size:13px;padding:22px 8px;line-height:1.9}
+#manualNote{width:100%;background:#0a1220;border:1px solid var(--line);border-radius:12px;color:var(--txt);
+  font-family:inherit;font-size:14.5px;line-height:1.9;padding:11px 12px;resize:none;outline:none}
 </style>
 </head>
 <body>
@@ -191,6 +193,11 @@ footer{text-align:center;font-size:11.5px;color:#5c6b88;margin-top:18px;line-hei
     <div class="live hide" id="liveWrap"><span id="liveFinal"></span><span class="interim" id="liveInterim"></span></div>
     <div class="msg err hide" id="noteErr"></div>
     <div class="hint">اتكلم عادي ولما تخلص دوس «وقّف». الملاحظة بتتحفظ وبتتحط في بابها لوحدها، وتقدر تنقلها بأيدك.</div>
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid #1a2438">
+      <div class="lbl" style="margin-bottom:8px;font-size:13.5px;color:var(--dim)">أو اكتب ملاحظة بيدك (لو التحويل مش شغال)</div>
+      <textarea id="manualNote" rows="2" placeholder="اكتب ملاحظتك هنا…"></textarea>
+      <button class="ghost small" id="manualAdd" style="margin-top:8px">أضف الملاحظة</button>
+    </div>
   </section>
 
   <section class="card">

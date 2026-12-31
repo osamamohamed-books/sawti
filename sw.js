@@ -1,5 +1,5 @@
 /* صوتي — offline shell */
-var CACHE = 'sawti-v2';
+var CACHE = 'sawti-v3';
 var ASSETS = ['./', './index.html', './app.js', './dsp.js', './dsp-worker.js', './lame.min.js',
               './notes.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', function (e) {
